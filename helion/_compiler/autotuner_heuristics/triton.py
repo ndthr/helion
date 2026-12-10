@@ -4703,13 +4703,14 @@ class TritonPointwiseSeedHeuristic(AutotunerHeuristic):
         The floor (register-capped) applies to the primary contiguous axis to keep a coalesced run."""
         n = len(spec.block_sizes)
         specs = [cast("BlockSizeSpec", spec.block_sizes[i]) for i in range(n)]
+        wide = [i for i in range(n) if specs[i].size_hint > 1] or [n - 1]
         # Positions whose block-id is a contiguous (stride-1) axis for some full-extent op.
-        contig_pos = [i for i in range(n) if specs[i].block_id in contig_block_ids]
+        contig_pos = [i for i in wide if specs[i].block_id in contig_block_ids]
         if len(contig_pos) >= 2:
             return cls._balanced_block_sizes(specs, contig_pos, balance_cap)
         block = [1] * n
-        # Root the wide tile at the contiguous axis; fall back to the last dim when unknown.
-        primary = contig_pos[0] if contig_pos else (n - 1)
+        # Root the wide tile at the contiguous axis; else the last dim longer than 1.
+        primary = contig_pos[0] if contig_pos else wide[-1]
         order = [primary] + [i for i in reversed(range(n)) if i != primary]
         remaining = max(1, target)
         for (

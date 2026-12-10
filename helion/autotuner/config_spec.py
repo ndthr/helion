@@ -887,7 +887,7 @@ class PointwiseElementwiseFact(NamedTuple):
       transpose-conflict tile. (Mixed-dtype storage uses the max width — a minor seed approximation.)
     - ``contig_block_ids``: TILED block-ids that are the stride-1 axis of some full-extent op (from
       ``subscript_strides``, no graph walk). Row-major → the last dim (seed unchanged); transposed →
-      a different dim; two+ entries = a load-vs-store CONFLICT → the seed emits a BALANCED tile.
+      a different dim; two+ entries longer than 1 = a load-vs-store CONFLICT → the seed emits a BALANCED tile.
     - ``sfu_ops``: count of transcendental (SFU) ops. SFU ops are latency-bound on a distinct unit, so
       a transcendental-heavy tile wants more warps while an all-FMA tile of the same op count does not
       — so SFU count (not total op count) drives the num_warps ramp.

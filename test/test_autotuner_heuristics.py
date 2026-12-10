@@ -6603,7 +6603,7 @@ class TestPointwiseGatheredSlab(TestCase):
                 False,
                 ([1, 1024], 8),
             ),
-            ("one-column table", _lookup, (ids, bf16(4096, 1)), False, ([64, 1], 1)),
+            ("1-column table", _lookup, (ids, bf16(4096, 1)), False, ([256, 1], None)),
             # One element per id is no row either, whatever the layout: one
             # column of a wider table, a position of each picked row, a strided
             # 1-D view. The last two keep the 8 warps of the plain stream they
@@ -6613,7 +6613,7 @@ class TestPointwiseGatheredSlab(TestCase):
                 _lookup,
                 (ids, bf16(4096, 512)[:, :1]),
                 False,
-                ([64, 1], 1),
+                ([256, 1], None),
             ),
             (
                 "one position per picked row",
@@ -6799,6 +6799,9 @@ class TestPointwiseGatheredSlab(TestCase):
                     self.assertEqual(
                         _pointwise_seed(bound, BLACKWELL_HARDWARE, 148), seed
                     )
+        spec = _lookup.bind((ids, bf16(4096, 1))).config_spec
+        blocks = TritonPointwiseSeedHeuristic._seed_block_sizes(spec, 2, 256, (1,))
+        self.assertEqual(blocks, [256, 1])
         bound = _lookup_rows_and_paired_elements.bind(
             (ids, bf16(4096, 512), bf16(1 << 20))
         )
